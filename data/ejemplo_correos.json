@@ -1,0 +1,26 @@
+[
+  {
+    "email_id": "MAIL-01",
+    "sender": "carolina.mendez@clientesur.cl",
+    "subject": "Solicitud urgente de cotización para 50 licencias",
+    "body": "Hola equipo, necesitamos una propuesta comercial y demo para 50 usuarios antes del viernes para cerrar el presupuesto trimestral."
+  },
+  {
+    "email_id": "MAIL-02",
+    "sender": "soporte.ti@operaciones.cl",
+    "subject": "Error 500 en el portal de reportes hoy",
+    "body": "Desde las 09:00 el panel de reportes arroja error 500 al exportar PDF. Es crítico y necesitamos solución hoy mismo."
+  },
+  {
+    "email_id": "MAIL-03",
+    "sender": "pagos@proveedora.cl",
+    "subject": "Consulta por factura duplicada #8841",
+    "body": "Detectamos un cobro doble en la factura #8841 asociada a la tarjeta 4532 1100 2299 8844. Favor revisar reembolso para el 05/01."
+  },
+  {
+    "email_id": "MAIL-04",
+    "sender": "promo@gana-premio-rapido.example",
+    "subject": "¡Ganaste un premio cripto gratis hoy!",
+    "body": "Haz clic aquí ahora para reclamar tu herencia y premio instantáneo en bitcoin."
+  }
+]

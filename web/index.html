@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgenteN8N — Triaje Inteligente de Correos y Tareas</title>
+  <style>
+    :root {
+      --bg: #f5f4f8;
+      --surface: #ffffff;
+      --soft: #faf9fc;
+      --border: #e1deec;
+      --text: #1c192b;
+      --muted: #5e5a74;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --ok-bg: #ecfdf3; --ok-bd: #a6f4c5; --ok-tx: #067647;
+      --warn-bg: #fff7ed; --warn-bd: #fed7aa; --warn-tx: #b54708;
+      --danger-bg: #fef2f2; --danger-bd: #fecaca; --danger-tx: #b42318;
+      --info-bg: #eff6ff; --info-bd: #bfdbfe; --info-tx: #1d4ed8;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(28, 25, 43, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(120deg, #1e1b4b, #7c2d12);
+      color: #fff;
+      padding: 20px 28px;
+    }
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; color: #e2e8f0; font-size: 0.9rem; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+    .dot.offline { background: #f87171; }
+
+    .container {
+      max-width: 1260px;
+      margin: 22px auto 40px;
+      padding: 0 20px;
+    }
+
+    .wf-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 900px) { .wf-strip { grid-template-columns: 1fr; } }
+
+    .wf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wf-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .wf-meta { font-size: 0.8rem; color: var(--muted); }
+    .wf-download {
+      display: inline-block;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .wf-download:hover { text-decoration: underline; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.35fr);
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 940px) { .grid-main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.06rem; }
+    .subtitle { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin: 12px 0 5px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    input:focus, textarea:focus {
+      outline: 2px solid rgba(234, 88, 12, 0.22);
+      border-color: var(--accent);
+    }
+
+    .section-title {
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 14px 0 8px;
+    }
+
+    .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { background: #ffedd5; border-color: #fdba74; color: var(--accent-hover); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    button.primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.primary:disabled { opacity: 0.6; cursor: wait; }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button.secondary:hover { background: var(--soft); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge.ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
+    .badge.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
+    .badge.danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-tx); }
+    .badge.info { background: var(--info-bg); border-color: var(--info-bd); color: var(--info-tx); }
+    .badge.neutral { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      text-align: center;
+    }
+    .kpi-val { font-size: 1.4rem; font-weight: 800; }
+    .kpi-lbl { font-size: 0.74rem; color: var(--muted); }
+
+    .trace-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .trace-node {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.77rem;
+      font-weight: 600;
+    }
+    .trace-node.switch { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
+
+    .box {
+      white-space: pre-wrap;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .error-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: var(--danger-tx);
+      font-size: 0.86rem;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--soft);
+    }
+    .digest-card { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>AgenteN8N — Triaje Inteligente de Correos y Seguimiento de Tareas</h1>
+        <p>Workflows .json importables en n8n + Validador de seguridad + Ejecutor Webhook local en vivo</p>
+      </div>
+      <div class="pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Validando workflows n8n...</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="wf-strip" id="workflowStrip" aria-label="Workflows n8n validados"></section>
+
+    <div class="grid-main">
+      <section class="card" aria-label="Simulador de Webhook de Correo">
+        <h2>1. Disparar Webhook de Correo (`POST /api/webhook/email`)</h2>
+        <p class="subtitle">Simula un correo entrante o procesa el lote completo de 4 correos para alimentar el Resumen Diario.</p>
+
+        <div class="section-title">Correos de prueba rápida</div>
+        <div class="examples" id="exampleChips"></div>
+
+        <form id="emailForm">
+          <label for="sender">Remitente</label>
+          <input id="sender" type="text" value="carolina.mendez@clientesur.cl" required />
+
+          <label for="subject">Asunto</label>
+          <input id="subject" type="text" placeholder="Ej.: Solicitud urgente de cotización para 50 licencias" required />
+
+          <label for="body">Cuerpo del correo</label>
+          <textarea id="body" placeholder="Escribe el mensaje del cliente o usuario..."></textarea>
+
+          <div class="error-banner" id="errorBanner" role="alert"></div>
+
+          <div class="actions">
+            <button type="submit" class="primary" id="sendBtn">Disparar Webhook n8n</button>
+            <button type="button" class="secondary" id="batchDemoBtn">Lote Demo (4 correos)</button>
+            <button type="button" class="secondary" id="resetBtn">Reiniciar Bandeja</button>
+          </div>
+        </form>
+      </section>
+
+      <div>
+        <section class="card" aria-label="Resultado de ejecución del workflow">
+          <h2>2. Ejecución del Workflow 01 (Triaje + Borrador + Tarea)</h2>
+          <p class="subtitle">Ruta real ejecutada sobre los nodos de `01_triaje_correos_webhook.json`.</p>
+          <div id="triageResults">
+            <div class="empty-state">Dispara un correo o ejecuta el Lote Demo para ver el Switch de n8n y las tareas creadas.</div>
+          </div>
+        </section>
+
+        <section class="card digest-card" aria-label="Resumen diario de bandeja">
+          <h2>3. Resumen Diario de Bandeja (Workflow 03 + Alerta SLA)</h2>
+          <p class="subtitle">Consolidado automático en vivo de los correos procesados en la sesión.</p>
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="box" id="digestBox">Procesa uno o más correos para generar el boletín diario Markdown.</div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLES = [
+      {
+        label: "Ventas (Urgente)",
+        email_id: "MAIL-01",
+        sender: "carolina.mendez@clientesur.cl",
+        subject: "Solicitud urgente de cotización para 50 licencias",
+        body: "Hola equipo, necesitamos una propuesta comercial y demo para 50 usuarios antes del viernes para cerrar el presupuesto trimestral."
+      },
+      {
+        label: "Soporte (Error 500)",
+        email_id: "MAIL-02",
+        sender: "soporte.ti@operaciones.cl",
+        subject: "Error 500 en el portal de reportes hoy",
+        body: "Desde las 09:00 el panel de reportes arroja error 500 al exportar PDF. Es crítico y necesitamos solución hoy mismo."
+      },
+      {
+        label: "Facturación + Tarjeta PII",
+        email_id: "MAIL-03",
+        sender: "pagos@proveedora.cl",
+        subject: "Consulta por factura duplicada #8841",
+        body: "Detectamos un cobro doble en la factura #8841 asociada a la tarjeta 4532 1100 2299 8844. Favor revisar reembolso para el 05/01."
+      },
+      {
+        label: "Spam (Cuarentena)",
+        email_id: "MAIL-04",
+        sender: "promo@gana-premio-rapido.example",
+        subject: "¡Ganaste un premio cripto gratis hoy!",
+        body: "Haz clic aquí ahora para reclamar tu herencia y premio instantáneo en bitcoin."
+      }
+    ];
+
+    const form = document.getElementById("emailForm");
+    const senderInput = document.getElementById("sender");
+    const subjectInput = document.getElementById("subject");
+    const bodyInput = document.getElementById("body");
+    const sendBtn = document.getElementById("sendBtn");
+    const batchDemoBtn = document.getElementById("batchDemoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const errorBanner = document.getElementById("errorBanner");
+    const triageResults = document.getElementById("triageResults");
+    const workflowStrip = document.getElementById("workflowStrip");
+    const kpiGrid = document.getElementById("kpiGrid");
+    const digestBox = document.getElementById("digestBox");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.style.display = "block";
+    }
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.style.display = "none";
+    }
+
+    function renderChips() {
+      const box = document.getElementById("exampleChips");
+      SAMPLES.forEach((item) => {
+        const btn = el("button", "chip", item.label);
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          senderInput.value = item.sender;
+          subjectInput.value = item.subject;
+          bodyInput.value = item.body;
+          clearError();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderWorkflows(workflows) {
+      workflowStrip.replaceChildren();
+      workflows.forEach((wf) => {
+        const card = el("article", "wf-card");
+        const head = el("div", "wf-head");
+        head.appendChild(el("span", "", wf.name));
+        head.appendChild(el("span", "badge " + (wf.valid ? "ok" : "danger"), wf.valid ? "JSON VÁLIDO" : "ERROR"));
+        const meta = el("div", "wf-meta", wf.node_count + " nodos · " + wf.connection_count + " conexiones · Trigger: " + (wf.triggers[0] || "N/A"));
+        const link = el("a", "wf-download", "Descargar " + wf.filename + " (Importar en n8n)");
+        link.href = "/api/workflows/" + encodeURIComponent(wf.filename);
+        card.append(head, meta, link);
+        workflowStrip.appendChild(card);
+      });
+    }
+
+    function renderDigest(digest) {
+      const kpis = digest.kpis;
+      kpiGrid.replaceChildren();
+      const cards = [
+        [kpis.total_emails, "Correos"],
+        [kpis.tasks_created, "Tareas creadas"],
+        [kpis.high_priority_tasks, "Prioridad Alta (SLA)"],
+        [kpis.spam_quarantined, "Spam cuarentena"]
+      ];
+      cards.forEach(([val, lbl]) => {
+        const k = el("div", "kpi");
+        k.appendChild(el("div", "kpi-val", val));
+        k.appendChild(el("div", "kpi-lbl", lbl));
+        kpiGrid.appendChild(k);
+      });
+      digestBox.textContent = digest.digest_markdown;
+    }
+
+    function categoryBadgeClass(cat) {
+      if (cat === "ventas") return "ok";
+      if (cat === "soporte") return "info";
+      if (cat === "facturacion") return "warn";
+      return "danger";
+    }
+
+    function buildOutcomeCard(item) {
+      const wrap = el("article", "result-item");
+      const top = el("div", "wf-head");
+      top.appendChild(el("span", "", item.email_id + " — " + item.subject));
+      top.appendChild(el("span", "badge " + categoryBadgeClass(item.category), item.category.toUpperCase()));
+      wrap.appendChild(top);
+
+      const meta = el("div", "examples");
+      meta.style.marginTop = "8px";
+      meta.appendChild(el("span", "badge " + (item.priority === "alta" ? "danger" : "neutral"), "Prioridad: " + item.priority));
+      meta.appendChild(el("span", "badge neutral", "Cola: " + item.queue));
+      meta.appendChild(el("span", "badge neutral", "Plazo: " + item.due_hint));
+      if (item.pii_redacted && item.pii_redacted.length) {
+        meta.appendChild(el("span", "badge ok", "PII protegido: " + item.pii_redacted.join(", ")));
+      }
+      wrap.appendChild(meta);
+
+      wrap.appendChild(el("div", "section-title", "Nodos n8n Ejecutados"));
+      const trace = el("div", "trace-list");
+      item.workflow_trace.forEach((step, idx) => {
+        if (idx > 0) trace.appendChild(el("span", "", "→"));
+        const isSwitch = step.node_type.includes("switch");
+        trace.appendChild(el("span", "trace-node" + (isSwitch ? " switch" : ""), step.node_name));
+      });
+      wrap.appendChild(trace);
+
+      wrap.appendChild(el("div", "section-title", "Borrador de Respuesta / Acción"));
+      wrap.appendChild(el("div", "box", item.reply_draft));
+      return wrap;
+    }
+
+    async function loadInitialState() {
+      try {
+        const [hRes, dRes] = await Promise.all([fetch("/api/health"), fetch("/api/digest")]);
+        const health = await hRes.json();
+        const digest = await dRes.json();
+        statusDot.classList.remove("offline");
+        statusText.textContent = health.all_workflows_valid
+          ? health.workflows.length + " workflows n8n válidos · Webhook listo"
+          : "Revisa errores en workflows";
+        renderWorkflows(health.workflows || []);
+        renderDigest(digest);
+      } catch (err) {
+        statusDot.classList.add("offline");
+        statusText.textContent = "Sin conexión con el servidor";
+      }
+    }
+
+    async function postWebhook(payload) {
+      clearError();
+      sendBtn.disabled = true;
+      batchDemoBtn.disabled = true;
+      try {
+        const res = await fetch("/api/webhook/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+        const list = data.results ? data.results : [data.result];
+        triageResults.replaceChildren(...list.map(buildOutcomeCard));
+        renderDigest(data.digest);
+      } catch (err) {
+        showError("Error ejecutando webhook: " + err.message);
+      } finally {
+        sendBtn.disabled = false;
+        batchDemoBtn.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      postWebhook({
+        sender: senderInput.value.trim(),
+        subject: subjectInput.value.trim(),
+        body: bodyInput.value.trim()
+      });
+    });
+
+    batchDemoBtn.addEventListener("click", () => {
+      postWebhook({ emails: SAMPLES });
+    });
+
+    resetBtn.addEventListener("click", async () => {
+      const res = await fetch("/api/reset", { method: "POST" });
+      const data = await res.json();
+      triageResults.replaceChildren(
+        el("div", "empty-state", "Bandeja reiniciada. Dispara un correo o ejecuta el Lote Demo.")
+      );
+      renderDigest(data.digest);
+    });
+
+    renderChips();
+    loadInitialState();
+  </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+{
+  "name": "01 - Triaje Inteligente de Correos y Tareas",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "agentic-ai" },
+    { "name": "email-triage" }
+  ],
+  "nodes": [
+    {
+      "id": "node-webhook-in",
+      "name": "Webhook Correo Entrante",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "email-triage",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "node-sanitize-pii",
+      "name": "Guardrail Validar y Proteger PII",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst body = String(item.body || '').replace(/\\b(?:\\d[ -]*?){13,16}\\b/g, '[TARJETA_REDACTADA]');\nreturn [{ json: { ...item, body } }];"
+      }
+    },
+    {
+      "id": "node-classify-email",
+      "name": "Clasificar Intencion Urgencia y Plazo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300],
+      "parameters": {
+        "jsCode": "const text = `${$json.subject || ''} ${$json.body || ''}`.toLowerCase();\nlet category = 'soporte';\nif (/loteria|premio|cripto gratis|haz clic aqui|herencia/.test(text)) category = 'spam';\nelse if (/cotizacion|presupuesto|demo|comprar|propuesta/.test(text)) category = 'ventas';\nelse if (/factura|pago|cobro|reembolso|boleta/.test(text)) category = 'facturacion';\nreturn [{ json: { ...$json, category } }];"
+      }
+    },
+    {
+      "id": "node-switch-category",
+      "name": "Switch Enrutar por Categoria",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [940, 300],
+      "parameters": {
+        "rules": {
+          "values": [
+            { "outputKey": "ventas", "value": "ventas" },
+            { "outputKey": "soporte", "value": "soporte" },
+            { "outputKey": "facturacion", "value": "facturacion" },
+            { "outputKey": "spam", "value": "spam" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node-action-sales",
+      "name": "Crear Oportunidad y Borrador Ventas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 140],
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json, queue: 'Equipo Comercial', action: 'Enviar propuesta y agendar llamada' } }];"
+      }
+    },
+    {
+      "id": "node-action-support",
+      "name": "Crear Ticket y Borrador Soporte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 260],
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json, queue: 'Mesa de Soporte', action: 'Diagnosticar incidente y responder al cliente' } }];"
+      }
+    },
+    {
+      "id": "node-action-billing",
+      "name": "Crear Tarea Facturacion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 380],
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json, queue: 'Administracion y Finanzas', action: 'Validar comprobante y regularizar factura' } }];"
+      }
+    },
+    {
+      "id": "node-action-spam",
+      "name": "Cuarentena Spam Sin Respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 500],
+      "parameters": {
+        "jsCode": "return [{ json: { ...$json, queue: 'Cuarentena', action: 'Archivar sin responder' } }];"
+      }
+    },
+    {
+      "id": "node-respond",
+      "name": "Responder Webhook con Traza",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1480, 300],
+      "parameters": {
+        "respondWith": "json"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Correo Entrante": {
+      "main": [[{ "node": "Guardrail Validar y Proteger PII", "type": "main", "index": 0 }]]
+    },
+    "Guardrail Validar y Proteger PII": {
+      "main": [[{ "node": "Clasificar Intencion Urgencia y Plazo", "type": "main", "index": 0 }]]
+    },
+    "Clasificar Intencion Urgencia y Plazo": {
+      "main": [[{ "node": "Switch Enrutar por Categoria", "type": "main", "index": 0 }]]
+    },
+    "Switch Enrutar por Categoria": {
+      "main": [
+        [{ "node": "Crear Oportunidad y Borrador Ventas", "type": "main", "index": 0 }],
+        [{ "node": "Crear Ticket y Borrador Soporte", "type": "main", "index": 0 }],
+        [{ "node": "Crear Tarea Facturacion", "type": "main", "index": 0 }],
+        [{ "node": "Cuarentena Spam Sin Respuesta", "type": "main", "index": 0 }]
+      ]
+    },
+    "Crear Oportunidad y Borrador Ventas": {
+      "main": [[{ "node": "Responder Webhook con Traza", "type": "main", "index": 0 }]]
+    },
+    "Crear Ticket y Borrador Soporte": {
+      "main": [[{ "node": "Responder Webhook con Traza", "type": "main", "index": 0 }]]
+    },
+    "Crear Tarea Facturacion": {
+      "main": [[{ "node": "Responder Webhook con Traza", "type": "main", "index": 0 }]]
+    },
+    "Cuarentena Spam Sin Respuesta": {
+      "main": [[{ "node": "Responder Webhook con Traza", "type": "main", "index": 0 }]]
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "name": "02 - Seguimiento Automatico de Tareas y SLA",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "agentic-ai" },
+    { "name": "tasks-sla" }
+  ],
+  "nodes": [
+    {
+      "id": "node-cron-sla",
+      "name": "Cron Revision Horaria SLA",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [220, 260],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 1 }]
+        }
+      }
+    },
+    {
+      "id": "node-fetch-tasks",
+      "name": "Consultar Bandeja Local de Tareas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 260],
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.AGENTEN8N_BASE_URL || 'http://127.0.0.1:8090'}}/api/digest"
+      }
+    },
+    {
+      "id": "node-if-urgent",
+      "name": "IF Existen Tareas Prioridad Alta",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 260],
+      "parameters": {
+        "conditions": {
+          "number": [
+            { "value1": "={{$json.kpis.high_priority_tasks}}", "operation": "larger", "value2": 0 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node-format-reminder",
+      "name": "Preparar Alerta de Seguimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 180],
+      "parameters": {
+        "jsCode": "const kpis = $json.kpis || {};\nreturn [{ json: { alert: true, message: `Atencion: ${kpis.high_priority_tasks || 0} tareas de prioridad alta pendientes.` } }];"
+      }
+    },
+    {
+      "id": "node-noop-ok",
+      "name": "Sin Alertas Pendientes",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1000, 340],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Cron Revision Horaria SLA": {
+      "main": [[{ "node": "Consultar Bandeja Local de Tareas", "type": "main", "index": 0 }]]
+    },
+    "Consultar Bandeja Local de Tareas": {
+      "main": [[{ "node": "IF Existen Tareas Prioridad Alta", "type": "main", "index": 0 }]]
+    },
+    "IF Existen Tareas Prioridad Alta": {
+      "main": [
+        [{ "node": "Preparar Alerta de Seguimiento", "type": "main", "index": 0 }],
+        [{ "node": "Sin Alertas Pendientes", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

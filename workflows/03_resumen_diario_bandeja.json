@@ -1,0 +1,54 @@
+{
+  "name": "03 - Resumen Diario Ejecutivo de Bandeja",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "agentic-ai" },
+    { "name": "daily-digest" }
+  ],
+  "nodes": [
+    {
+      "id": "node-cron-daily",
+      "name": "Cron Diario 08:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [220, 260],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "triggerAtHour": 8, "triggerAtMinute": 30 }]
+        }
+      }
+    },
+    {
+      "id": "node-get-digest",
+      "name": "Obtener Consolidado Diario",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [480, 260],
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.AGENTEN8N_BASE_URL || 'http://127.0.0.1:8090'}}/api/digest"
+      }
+    },
+    {
+      "id": "node-build-markdown",
+      "name": "Publicar Boletin Diario Markdown",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 260],
+      "parameters": {
+        "jsCode": "return [{ json: { title: 'Resumen Diario de Bandeja', markdown: $json.digest_markdown || '' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Cron Diario 08:30": {
+      "main": [[{ "node": "Obtener Consolidado Diario", "type": "main", "index": 0 }]]
+    },
+    "Obtener Consolidado Diario": {
+      "main": [[{ "node": "Publicar Boletin Diario Markdown", "type": "main", "index": 0 }]]
+    }
+  }
+}
